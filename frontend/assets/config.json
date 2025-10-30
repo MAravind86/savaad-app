@@ -1,0 +1,22 @@
+{
+  "apiBaseUrl": "",
+  "languages": [
+    { "code": "auto", "label": "Auto-detect" },
+    { "code": "en", "label": "English" },
+    { "code": "es", "label": "Spanish" },
+    { "code": "fr", "label": "French" },
+    { "code": "de", "label": "German" },
+    { "code": "hi", "label": "Hindi" },
+    { "code": "ta", "label": "Tamil" },
+    { "code": "te", "label": "Telugu" },
+    { "code": "bn", "label": "Bengali" },
+    { "code": "zh", "label": "Chinese" },
+    { "code": "ja", "label": "Japanese" }
+  ],
+  "summaryMaxTokens": {
+    "short": 80,
+    "medium": 160,
+    "long": 260
+  }
+}
+

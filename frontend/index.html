@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saavad — AI Summarizer & Translator</title>
+  <meta name="description" content="Saavad: Summarize and translate text with AI.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E⚡%3C/text%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+	  tailwind.config = {
+	    darkMode: 'class',
+	    theme: {
+	      extend: {
+	        colors: { brand: { DEFAULT: '#6d28d9', dark: '#4c1d95' } }
+	      }
+	    }
+	  };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <!-- PDF.js for client-side PDF text extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script>
+    if (window['pdfjsLib']) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 text-gray-900 dark:from-gray-900 dark:via-gray-900 dark:to-black dark:text-gray-100">
+  <header class="border-b bg-white">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-brand flex items-center justify-center text-white font-bold">S</div>
+        <div>
+          <h1 class="text-xl font-semibold text-brand dark:text-brand">Saavad</h1>
+          <p class="text-xs text-gray-500">AI Summarizer & Translator</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="theme-toggle" class="text-xs px-3 py-1.5 rounded-md border hover:bg-gray-50 dark:hover:bg-gray-800 dark:border-gray-700" title="Toggle dark mode">
+          <span id="theme-icon">🌙</span>
+        </button>
+        <div class="text-xs text-gray-500 dark:text-gray-400" id="health-indicator">Checking backend…</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <section class="grid lg:grid-cols-2 gap-6">
+      <!-- Left: Inputs -->
+      <div class="space-y-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border dark:border-gray-700 p-4">
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Input Text</label>
+          <textarea id="input-text" class="mt-2 w-full h-56 p-3 border dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-y" placeholder="Type or paste text here…"></textarea>
+          <div class="mt-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <label class="cursor-pointer text-sm text-brand hover:text-brand-dark">
+                <input id="file-input" type="file" accept=".txt,.md,.rtf,.pdf,.doc,.docx" class="hidden">
+                Upload document
+              </label>
+              <span id="file-name" class="text-xs text-gray-500"></span>
+            </div>
+            <button id="clear-btn" class="text-sm px-3 py-1.5 rounded-md border dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800">Clear</button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border dark:border-gray-700 p-4 grid sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Summary Length</label>
+            <select id="summary-length" class="mt-2 w-full p-2.5 border dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
+              <option value="short">Short</option>
+              <option value="medium" selected>Medium</option>
+              <option value="long">Long</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Source Language</label>
+            <select id="source-lang" class="mt-2 w-full p-2.5 border dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Target Language</label>
+            <select id="target-lang" class="mt-2 w-full p-2.5 border dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"></select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button id="summarize-btn" class="px-4 py-2 rounded-lg bg-brand text-white hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed">Summarize</button>
+          <button id="translate-btn" class="px-4 py-2 rounded-lg border dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed">Translate</button>
+          <button id="download-btn" class="px-4 py-2 rounded-lg border dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800" disabled>Download Result</button>
+        </div>
+      </div>
+
+      <!-- Right: Results -->
+      <div class="space-y-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border dark:border-gray-700 p-4 min-h-[12rem]">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-medium text-gray-700 dark:text-gray-300">Result</h2>
+            <div id="loading" class="hidden flex items-center gap-2 text-sm text-brand">
+              <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+              Processing…
+            </div>
+          </div>
+          <div id="result" class="mt-3 text-sm whitespace-pre-wrap text-gray-800 dark:text-gray-100"></div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border dark:border-gray-700 p-4">
+            <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">Tokens</h3>
+            <div id="token-count" class="mt-2 text-xs text-gray-500 dark:text-gray-400">–</div>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border dark:border-gray-700 p-4">
+            <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">Latency</h3>
+            <div id="latency" class="mt-2 text-xs text-gray-500 dark:text-gray-400">–</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="py-8 text-center text-xs text-gray-500 dark:text-gray-400">
+    Built with ❤️ for fast, accurate summaries & translations.
+  </footer>
+
+  <script src="./assets/app.js" defer></script>
+</body>
+</html>
+
